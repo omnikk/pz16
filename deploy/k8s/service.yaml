@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: tasks
+  labels:
+    app: tasks
+spec:
+  # ClusterIP — доступ только внутри кластера
+  # Для внешнего доступа используем kubectl port-forward
+  type: ClusterIP
+  selector:
+    # Направляет трафик на Pod с меткой app=tasks
+    app: tasks
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8082       # порт Service
+      targetPort: 8082 # порт контейнера

@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tasks
+  labels:
+    app: tasks
+spec:
+  # Одна реплика — для учебного примера достаточно
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tasks
+  template:
+    metadata:
+      labels:
+        app: tasks
+    spec:
+      containers:
+        - name: tasks
+          # Фиксированный тег — не latest, чтобы воспроизводить развёртывание
+          image: techip-tasks:0.1
+          # IfNotPresent — не тянуть из registry если образ уже есть локально
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - name: http
+              containerPort: 8082
+              protocol: TCP
+
+          # Все переменные из ConfigMap
+          envFrom:
+            - configMapRef:
+                name: tasks-config
+
+          # Readiness probe: пока не пройдёт — Pod не получает трафик
+          # Kubernetes проверяет /health через 3 сек после старта, затем каждые 5 сек
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8082
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            failureThreshold: 3
+
+          # Liveness probe: если проваливается — контейнер перезапускается
+          # Первая проверка через 10 сек (дать время инициализации)
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8082
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 3
+
+          # Ограничения ресурсов (хорошая практика даже в учебных проектах)
+          resources:
+            requests:
+              memory: "32Mi"
+              cpu: "50m"
+            limits:
+              memory: "128Mi"
+              cpu: "200m"
